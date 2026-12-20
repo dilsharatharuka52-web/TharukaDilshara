@@ -1,0 +1,54 @@
+---
+import PostCard from './PostCard.astro';
+import Pagination from './Pagination.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import { getPublishedPosts, paginate } from '../lib/posts';
+import { siteConfig } from '../lib/site';
+
+interface Props {
+  page: number;
+}
+
+const { page } = Astro.props;
+const posts = await getPublishedPosts();
+const { pageItems, totalPages, currentPage, totalItems } = paginate(
+  posts,
+  page,
+  siteConfig.postsPerPage,
+);
+---
+
+<div class="container-site">
+  <div class="page-head">
+    <Breadcrumbs items={[{ label: 'Posts' }]} />
+    <h1 class="page-title">Posts</h1>
+    <p class="page-lead">
+      Practical guides on DevOps, cloud, Kubernetes, Terraform, CI/CD, security, and career
+      growth. {totalItems} article{totalItems === 1 ? '' : 's'} and counting.
+    </p>
+    <div class="mt-4">
+      <a class="btn btn-outline btn-sm" href="/tags">Browse by tag</a>
+    </div>
+  </div>
+
+  <section aria-label="All posts" class="pb-8">
+    {pageItems.length === 0 ? (
+      <div class="empty-state">
+        <p><strong>No posts published yet.</strong></p>
+        <p>New DevOps, cloud, and AI automation articles will appear here soon.</p>
+        <p class="mt-4">
+          <a class="btn btn-primary btn-sm" href="/#newsletter">Subscribe for updates</a>
+        </p>
+      </div>
+    ) : (
+      <>
+        <div class="card-grid card-grid-3">
+          {pageItems.map((post, index) => (
+            <PostCard post={post} eager={currentPage === 1 && index < 3} headingLevel={2} />
+          ))}
+        </div>
+        <Pagination currentPage={currentPage} totalPages={totalPages} basePath="/posts" />
+      </>
+    )}
+  </section>
+</div>

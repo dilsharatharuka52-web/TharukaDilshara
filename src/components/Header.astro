@@ -1,0 +1,172 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+import { siteConfig, isPlaceholder } from '../lib/site';
+
+const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
+
+function isActive(href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+const loginHref = isPlaceholder(siteConfig.loginUrl) ? undefined : siteConfig.loginUrl;
+---
+
+<header class="site-header">
+  <div class="container-site header-inner">
+    <a href="/" class="brand-link">
+      <img
+        src={siteConfig.avatarSmall}
+        alt=""
+        class="brand-avatar"
+        width="36"
+        height="36"
+        loading="eager"
+      />
+      <span>{siteConfig.name}</span>
+    </a>
+
+    <nav class="nav-desktop" aria-label="Primary">
+      {
+        siteConfig.nav.map((item) => (
+          <a
+            href={item.href}
+            class="nav-link"
+            aria-current={isActive(item.href) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="header-actions">
+      {
+        loginHref ? (
+          <a href={loginHref} class="btn btn-outline btn-sm login-btn">
+            Login
+          </a>
+        ) : (
+          <button
+            type="button"
+            class="btn btn-outline btn-sm login-btn"
+            disabled
+            title="Set loginUrl in src/lib/site.ts to enable the Login button"
+          >
+            Login
+          </button>
+        )
+      }
+      <a href="/#newsletter" class="btn btn-primary btn-sm subscribe-btn">Subscribe</a>
+      <ThemeToggle />
+      <button
+        type="button"
+        class="icon-btn menu-toggle"
+        id="menu-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-label="Open navigation menu"
+      >
+        <svg
+          class="icon-open"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16"></path>
+          <path d="M4 12h16"></path>
+          <path d="M4 18h16"></path>
+        </svg>
+        <svg
+          class="icon-close"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobile-menu" data-open="false">
+    <div class="mobile-menu-inner">
+      <nav class="container-site mobile-menu-panel" aria-label="Mobile">
+        {
+          siteConfig.nav.map((item) => (
+            <a
+              href={item.href}
+              class="mobile-nav-link"
+              aria-current={isActive(item.href) ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          ))
+        }
+        <div class="mobile-menu-actions">
+          {
+            loginHref ? (
+              <a href={loginHref} class="btn btn-outline">
+                Login
+              </a>
+            ) : (
+              <button
+                type="button"
+                class="btn btn-outline"
+                disabled
+                title="Set loginUrl in src/lib/site.ts to enable the Login button"
+              >
+                Login
+              </button>
+            )
+          }
+          <a href="/#newsletter" class="btn btn-primary">Subscribe</a>
+        </div>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<script>
+  const menuToggle = document.getElementById('menu-toggle');
+  const mobileMenu = document.getElementById('mobile-menu');
+
+  function setMenu(open: boolean) {
+    if (!menuToggle || !mobileMenu) return;
+    mobileMenu.dataset.open = String(open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  }
+
+  menuToggle?.addEventListener('click', () => {
+    setMenu(mobileMenu?.dataset.open !== 'true');
+  });
+
+  mobileMenu?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setMenu(false));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && mobileMenu?.dataset.open === 'true') {
+      setMenu(false);
+      menuToggle?.focus();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 1024 && mobileMenu?.dataset.open === 'true') {
+      setMenu(false);
+    }
+  });
+</script>

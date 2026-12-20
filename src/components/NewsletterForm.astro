@@ -1,0 +1,132 @@
+---
+interface Props {
+  id: string;
+  compact?: boolean;
+  buttonLabel?: string;
+}
+
+const { id, compact = false, buttonLabel = 'Subscribe' } = Astro.props;
+const statusId = `${id}-status`;
+---
+
+<div class:list={['newsletter', { 'newsletter-compact': compact }]}>
+  <form
+    class="newsletter-form"
+    data-newsletter-form
+    novalidate
+    aria-describedby={statusId}
+  >
+    <div class="input-wrap">
+      <label for={`${id}-email`} class="sr-only">Email address</label>
+      <svg
+        class="input-icon"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+      </svg>
+      <input
+        id={`${id}-email`}
+        class="field-input"
+        type="email"
+        name="email"
+        inputmode="email"
+        autocomplete="email"
+        placeholder="you@example.com"
+        required
+        aria-required="true"
+      />
+    </div>
+    <div class="honeypot" aria-hidden="true">
+      <label for={`${id}-website`}>Leave this field empty</label>
+      <input
+        id={`${id}-website`}
+        type="text"
+        name="website"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+    <button type="submit" class="btn btn-primary">{buttonLabel}</button>
+  </form>
+  <p class="form-status" id={statusId} role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]').forEach((form) => {
+    const status = form
+      .closest('.newsletter')
+      ?.querySelector<HTMLElement>('.form-status');
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+    function setStatus(state: 'success' | 'error' | 'loading' | '', message: string) {
+      if (!status) return;
+      status.dataset.state = state;
+      status.textContent = message;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!button) return;
+
+      const formData = new FormData(form);
+      const email = String(formData.get('email') ?? '').trim();
+      const website = String(formData.get('website') ?? '');
+
+      if (!EMAIL_RE.test(email)) {
+        setStatus('error', 'Please enter a valid email address.');
+        form.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
+        return;
+      }
+
+      const originalLabel = button.textContent ?? 'Subscribe';
+      button.disabled = true;
+      button.textContent = 'Subscribing…';
+      setStatus('loading', 'Subscribing…');
+
+      try {
+        const response = await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ email, website }),
+        });
+
+        let data: { ok?: boolean; message?: string } = {};
+        try {
+          data = await response.json();
+        } catch {
+          data = {};
+        }
+
+        if (response.ok && data.ok) {
+          setStatus('success', data.message ?? 'Check your inbox to confirm your subscription.');
+          form.reset();
+        } else if (response.status === 404) {
+          setStatus(
+            'error',
+            'The subscription service is not running on this local server. Run `npm run preview:pages` to test locally, or use the live Cloudflare Pages site.',
+          );
+        } else {
+          setStatus(
+            'error',
+            data.message ?? 'Something went wrong. Please try again in a moment.',
+          );
+        }
+      } catch {
+        setStatus('error', 'Network error. Please check your connection and try again.');
+      } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    });
+  });
+</script>

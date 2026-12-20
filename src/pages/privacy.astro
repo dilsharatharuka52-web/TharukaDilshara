@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { siteConfig, isPlaceholder } from '../lib/site';
+---
+
+<BaseLayout
+  title="Privacy Policy"
+  description={`How ${siteConfig.brand} handles email addresses, contact form messages, privacy-friendly analytics, and cookies. A plain-language privacy policy for this site.`}
+  canonicalPath="/privacy"
+  breadcrumbs={[{ name: 'Privacy Policy', path: '/privacy' }]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Privacy Policy' }]} />
+      <h1 class="page-title">Privacy Policy</h1>
+      <p class="page-lead">
+        Last updated: <strong>December 20, 2026</strong> — review this policy and confirm the
+        providers listed match your setup before publishing.
+      </p>
+    </div>
+
+    <div class="article-body pb-12">
+      <h2>Who we are</h2>
+      <p>
+        This website is operated by {siteConfig.name} ({siteConfig.brand}). For privacy questions,
+        contact <strong>{siteConfig.email}</strong>.
+      </p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li>
+          <strong>Newsletter:</strong> if you subscribe, we store the email address you provide
+          with our email provider so we can send you new posts. You can unsubscribe using the
+          link in every email.
+        </li>
+        <li>
+          <strong>Contact form:</strong> if you send a message, we process your name, email
+          address, subject, and message to reply to you.
+        </li>
+        <li>
+          <strong>Analytics:</strong> this site uses privacy-friendly, cookie-free analytics
+          (Cloudflare Web Analytics) that records aggregate page views without tracking you
+          across sites.
+        </li>
+      </ul>
+
+      <h2>Cookies and local storage</h2>
+      <p>
+        This site does not use advertising or tracking cookies, so there is no consent banner. Your
+        theme preference (dark or light) is stored in your browser’s local storage and stays on
+        your device.
+      </p>
+
+      <h2>Third-party services</h2>
+      <ul>
+        <li>Cloudflare Pages for hosting and Cloudflare Web Analytics for aggregate traffic stats.</li>
+        <li>Brevo (or an equivalent email provider) for newsletter delivery and double opt-in.</li>
+        <li>GitHub Discussions via Giscus, only if comments are enabled on a post.</li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <p>
+        You can ask for a copy of the personal data we hold about you, or ask us to delete it, by
+        emailing {siteConfig.email}. Newsletter emails always include an unsubscribe link, and you
+        can also ask to be removed directly.
+      </p>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        We may update this policy when the site changes. The “Last updated” date at the top shows
+        when it was last revised.
+      </p>
+
+      {
+        isPlaceholder(siteConfig.email) && (
+          <p class="notice notice-accent">
+            <strong>Before publishing:</strong> replace the email placeholder and the last-updated
+            date, and confirm the providers listed above match the ones you actually use.
+          </p>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

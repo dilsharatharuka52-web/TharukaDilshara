@@ -1,0 +1,176 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { getCollection } from 'astro:content';
+import { siteConfig, isPlaceholder, siteUrl } from '../lib/site';
+
+const all = (await getCollection('certs')).sort(
+  (a, b) => a.data.order - b.data.order || a.data.year.localeCompare(b.data.year),
+);
+const earned = all.filter((cert) => !cert.data.inProgress);
+const inProgress = all.filter((cert) => cert.data.inProgress);
+const hasPlaceholders = all.some((cert) => cert.data.placeholder);
+const base = siteUrl(Astro.site).replace(/\/+$/, '');
+
+const certificationsJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Certifications — ${siteConfig.name}`,
+  url: `${base}/certifications`,
+  numberOfItems: earned.filter((cert) => !cert.data.placeholder).length,
+  itemListElement: earned
+    .filter((cert) => !cert.data.placeholder)
+    .map((cert, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      item: {
+        '@type': 'EducationalOccupationalCredential',
+        name: cert.data.name,
+        credentialCategory: 'certificate',
+        recognizedBy: { '@type': 'Organization', name: cert.data.issuer },
+        ...(cert.data.verifyUrl && !isPlaceholder(cert.data.verifyUrl)
+          ? { url: cert.data.verifyUrl }
+          : {}),
+        ...(cert.data.certificate && !isPlaceholder(cert.data.certificate)
+          ? { image: `${base}${cert.data.certificate}` }
+          : {}),
+      },
+    })),
+};
+---
+
+<BaseLayout
+  title="Certifications"
+  description={`Certifications and in-progress credentials for ${siteConfig.name}, covering cloud platforms, Kubernetes, infrastructure as code, and day-to-day DevOps practice.`}
+  canonicalPath="/certifications"
+  image="/og/certifications.png"
+  imageAlt="Certifications and credentials — Tharuka Dilshara"
+  breadcrumbs={[{ name: 'Certifications', path: '/certifications' }]}
+  jsonLd={[certificationsJsonLd]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Certifications' }]} />
+      <h1 class="page-title">Certifications</h1>
+      <p class="page-lead">
+        Verified credentials and certifications currently in progress.
+      </p>
+    </div>
+
+    {
+      hasPlaceholders && (
+        <p class="notice notice-accent mb-8 flex items-start gap-3">
+          <Icon name="info" class="w-[18px] h-[18px] text-accent-text shrink-0 mt-0.5" />
+          <span>
+            <strong>Placeholder content:</strong> only real certifications belong on this page.
+            Replace the files in <code>src/content/certs/</code> with your actual credentials, or
+            delete a file to remove the card.
+          </span>
+        </p>
+      )
+    }
+
+    <section aria-labelledby="earned-title" class="pb-10">
+      <h2 class="section-title mb-5" id="earned-title">Certified</h2>
+      <div class="card-grid card-grid-2">
+        {
+          earned.map((cert, index) => (
+            <article class="cert-card">
+              <div class="cert-badge">
+                {cert.data.badge && !isPlaceholder(cert.data.badge) ? (
+                  <img
+                    src={cert.data.badge}
+                    alt={`${cert.data.name} badge`}
+                    width="56"
+                    height="56"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <Icon name="award" label={`${cert.data.name} badge`} />
+                )}
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="cert-name">{cert.data.name}</h3>
+                  {cert.data.placeholder && <span class="chip">Placeholder</span>}
+                </div>
+                <p class="cert-meta">
+                  {cert.data.issuer} · {cert.data.year}
+                </p>
+                <div class="cert-actions">
+                  {cert.data.verifyUrl && !isPlaceholder(cert.data.verifyUrl) ? (
+                    <a
+                      href={cert.data.verifyUrl}
+                      class="btn btn-outline btn-sm"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Verify credential: ${cert.data.name} (opens in a new tab)`}
+                    >
+                      <Icon name="external-link" class="w-4 h-4" />
+                      Verify credential
+                    </a>
+                  ) : (
+                    <span class="text-muted text-[13px]">
+                      Add a verify URL in <code>src/content/certs/{cert.id}.md</code>
+                    </span>
+                  )}
+                </div>
+                {cert.data.certificate && !isPlaceholder(cert.data.certificate) && (
+                  <a
+                    class="cert-preview"
+                    href={cert.data.certificate}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <img
+                      src={cert.data.certificate}
+                      srcset={`${cert.data.certificate.replace(/\.webp$/, '-480.webp')} 480w, ${cert.data.certificate} ${cert.data.certificateWidth ?? 792}w`}
+                      sizes="(min-width: 768px) 340px, 80vw"
+                      alt={`Certificate of completion for ${cert.data.name}, issued by ${cert.data.issuer} (opens in a new tab)`}
+                      width={cert.data.certificateWidth ?? 792}
+                      height={cert.data.certificateHeight ?? 612}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      fetchpriority={index === 0 ? 'high' : undefined}
+                      decoding="async"
+                    />
+                  </a>
+                )}
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="progress-title" class="pb-12">
+      <h2 class="section-title mb-5" id="progress-title">In progress</h2>
+      {
+        inProgress.length > 0 ? (
+          <div class="card-grid card-grid-2">
+            {inProgress.map((cert) => (
+              <article class="cert-card">
+                <div class="cert-badge" aria-hidden="true">
+                  <Icon name="clock" />
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="cert-name">{cert.data.name}</h3>
+                    <span class="chip">In progress</span>
+                  </div>
+                  <p class="cert-meta">
+                    {cert.data.issuer}
+                    {cert.data.targetDate ? ` · Target: ${cert.data.targetDate}` : ''}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p class="text-muted">No in-progress certifications right now.</p>
+        )
+      }
+    </section>
+  </div>
+</BaseLayout>

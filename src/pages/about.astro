@@ -1,0 +1,173 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import Icon from '../components/Icon.astro';
+import { getCollection } from 'astro:content';
+import { siteConfig, isPlaceholder } from '../lib/site';
+import { buildPersonJsonLd } from '../lib/structured-data';
+
+const certs = await getCollection('certs');
+const personJsonLd = buildPersonJsonLd(Astro.site, certs);
+
+const principles = [
+  {
+    title: 'DevOps at heart',
+    body: 'Reliable, scalable, and efficient systems come from automation and good cloud infrastructure. I focus on making deployments boring and operations calm.',
+  },
+  {
+    title: 'From containers to clusters',
+    body: 'From containers to clusters to AI-driven infrastructure, each layer should be reproducible, observable, and automated end to end.',
+  },
+  {
+    title: 'AI-ready infrastructure',
+    body: 'ML workloads need the same care as any other production service. Kubeflow, MLflow, MinIO, and Kubernetes make that practical.',
+  },
+  {
+    title: 'Infrastructure with innovation',
+    body: 'Through Zoy, I also build web apps and AI automation tools for business clients, blending infrastructure work with product thinking.',
+  },
+];
+
+---
+
+<BaseLayout
+  title="About"
+  description={`Meet ${siteConfig.name}, a DevOps engineer and founder of Zoy, specialising in cloud, Kubernetes, and AI infrastructure. Skills, tools, and how I work.`}
+  canonicalPath="/about"
+  image="/og/about.png"
+  imageAlt="About Tharuka Dilshara — DevOps Engineer & AI Automation Specialist, CEO & Founder at Zoy"
+  breadcrumbs={[{ name: 'About', path: '/about' }]}
+  jsonLd={[personJsonLd]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'About' }]} />
+    </div>
+
+    <section class="about-hero pb-8" aria-labelledby="about-title">
+      <img
+        src={siteConfig.avatarLarge}
+        alt={`Portrait of ${siteConfig.name}`}
+        class="about-photo"
+        width="148"
+        height="148"
+        loading="eager"
+        fetchpriority="high"
+      />
+      <div>
+        <h1 class="page-title" id="about-title">About {siteConfig.name}</h1>
+        <p class="mt-2 text-accent-text font-medium">
+          {siteConfig.role} · {siteConfig.focus}
+        </p>
+        <p class="page-lead">{siteConfig.bio}</p>
+        <p class="page-lead mt-3">{siteConfig.tagline}</p>
+
+        <div class="about-meta">
+          <span>
+            <Icon name="briefcase" />
+            {siteConfig.years} {siteConfig.years === '1' ? 'year' : 'years'} of experience
+          </span>
+          <span>
+            <Icon name="map-pin" />
+            {siteConfig.location}
+          </span>
+          <span>
+            <Icon name="mail" />
+            {siteConfig.email}
+          </span>
+        </div>
+
+        <div class="mt-5 flex flex-col gap-4">
+          <SocialLinks centered={false} />
+          <div class="flex flex-wrap gap-3">
+            <a href="/contact" class="btn btn-primary">
+              <Icon name="mail" class="w-4 h-4" />
+              Contact me
+            </a>
+            {
+              isPlaceholder(siteConfig.booking.url) ? (
+                <button
+                  type="button"
+                  class="btn btn-outline"
+                  disabled
+                  title={`Set booking.url in src/lib/site.ts (${siteConfig.booking.url})`}
+                >
+                  {siteConfig.booking.label}
+                </button>
+              ) : (
+                <a
+                  href={siteConfig.booking.url}
+                  class="btn btn-outline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {siteConfig.booking.label}
+                </a>
+              )
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="skills-title">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="skills-title">Skills and tools</h2>
+          <p class="section-sub">The platforms, tools, and practices I use day to day.</p>
+        </div>
+      </div>
+      <div class="skill-grid">
+        {
+          siteConfig.skills.map((group) => (
+            <div class="skill-card">
+              <h3>{group.title}</h3>
+              <ul>
+                {group.items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="philosophy-title">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="philosophy-title">How I work</h2>
+          <p class="section-sub">How I approach infrastructure, automation, and client work.</p>
+        </div>
+      </div>
+      <div class="card-grid card-grid-2">
+        {
+          principles.map((item, index) => (
+            <div class="panel">
+              <h3 class="text-lg mb-2">
+                {String(index + 1).padStart(2, '0')}. {item.title}
+              </h3>
+              <p class="text-muted text-[15px]">{item.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section pb-12" aria-labelledby="about-cta-title">
+      <div class="panel panel-accent flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 class="section-title" id="about-cta-title">Let’s work together</h2>
+          <p class="section-sub">
+            Have a question about DevOps, cloud infrastructure, or AI automation? Send a message.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="/contact" class="btn btn-primary">Contact</a>
+          <a href="/certifications" class="btn btn-outline">Certifications</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

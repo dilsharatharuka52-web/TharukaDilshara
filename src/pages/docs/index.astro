@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import DocsSidebar from '../../components/DocsSidebar.astro';
+import Icon from '../../components/Icon.astro';
+import { getDocGroups } from '../../lib/docs';
+import { siteConfig, formatDate } from '../../lib/site';
+
+const { docs, groups } = await getDocGroups();
+const hasSamples = docs.some((doc) => doc.sample);
+---
+
+<BaseLayout
+  title="Docs"
+  description={`Documentation and learning notes from ${siteConfig.name}: Linux troubleshooting cheat sheets, Kubernetes learning paths, and Terraform module conventions.`}
+  canonicalPath="/docs"
+  image="/og/docs.png"
+  imageAlt="Docs and learning notes — Tharuka Dilshara"
+  breadcrumbs={[{ name: 'Docs', path: '/docs' }]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Docs' }]} />
+      <h1 class="page-title">Docs</h1>
+      <p class="page-lead">
+        Reference notes, runbooks, and learning paths kept close to the work.
+      </p>
+    </div>
+
+    <div class="docs-layout pb-12">
+      <DocsSidebar groups={groups} />
+
+      <div class="docs-content">
+        {
+          hasSamples && (
+            <p class="notice notice-accent mb-6 flex items-start gap-3">
+              <Icon name="info" class="w-[18px] h-[18px] text-accent-text shrink-0 mt-0.5" />
+              <span>
+                <strong>Sample notes:</strong> replace the files in <code>src/content/docs/</code>{' '}
+                with your own documentation. Group notes with <code>category</code> and sort them
+                with <code>order</code>.
+              </span>
+            </p>
+          )
+        }
+
+        <div class="card-grid card-grid-2">
+          {
+            docs.map((doc) => (
+              <article class="panel transition-colors hover:border-accent">
+                <p class="text-xs font-semibold uppercase tracking-wider text-accent-text">
+                  {doc.category}
+                </p>
+                <h2 class="text-[20px] mt-2">
+                  <a href={`/docs/${doc.id}`} class="text-text no-underline hover:text-accent-text">
+                    {doc.title}
+                  </a>
+                </h2>
+                <p class="text-muted text-[15px] mt-2">{doc.description}</p>
+                <div class="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-muted">
+                  {doc.updated && <span>Updated {formatDate(doc.updated)}</span>}
+                  {doc.pdf && <span class="chip">PDF · {doc.pdfPages ? `${doc.pdfPages} pages` : 'download'}</span>}
+                  {doc.sample && <span class="chip">Sample</span>}
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,48 @@
+---
+import Icon from './Icon.astro';
+import { siteConfig, socialHref } from '../lib/site';
+
+interface Props {
+  class?: string;
+  centered?: boolean;
+}
+
+const { class: className, centered = true } = Astro.props;
+---
+
+<ul
+  class:list={['social-row', className]}
+  style={centered ? undefined : 'justify-content: flex-start;'}
+  aria-label="Social media profiles"
+>
+  {
+    siteConfig.socials.map((social) => {
+      const href = socialHref(social.url);
+      return (
+        <li>
+          {href ? (
+            <a
+              class="icon-btn"
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${siteConfig.name} on ${social.label} (opens in a new tab)`}
+            >
+              <Icon name={social.key} />
+            </a>
+          ) : (
+            <span
+              class="icon-btn"
+              role="link"
+              aria-disabled="true"
+              aria-label={`${social.label} profile link placeholder — replace ${social.url} in src/lib/site.ts`}
+              title={`Replace ${social.url} in src/lib/site.ts`}
+            >
+              <Icon name={social.key} />
+            </span>
+          )}
+        </li>
+      );
+    })
+  }
+</ul>

@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../lib/site';
+---
+
+<BaseLayout
+  title="Page not found"
+  description="The page you were looking for does not exist. Browse recent posts or head back to the homepage."
+  noindex
+>
+  <div class="container-site">
+    <section class="error-page" aria-labelledby="error-title">
+      <p class="error-code" aria-hidden="true">404</p>
+      <h1 class="page-title" id="error-title">Page not found</h1>
+      <p class="page-lead" style="margin-inline: auto;">
+        The page you were looking for does not exist or has moved. Try one of these instead.
+      </p>
+      <div class="mt-2 flex flex-wrap justify-center gap-3">
+        <a href="/" class="btn btn-primary">Go home</a>
+        <a href="/posts" class="btn btn-outline">Browse posts</a>
+        <a href="/tags" class="btn btn-outline">Find by tag</a>
+      </div>
+      <p class="text-sm text-muted mt-2">
+        Or explore {siteConfig.brand} on <a href="/about">the About page</a>.
+      </p>
+    </section>
+  </div>
+</BaseLayout>

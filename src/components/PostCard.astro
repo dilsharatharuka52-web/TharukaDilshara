@@ -1,0 +1,59 @@
+---
+import type { PostView } from '../lib/posts';
+import { siteConfig } from '../lib/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  post: PostView;
+  eager?: boolean;
+  headingLevel?: 2 | 3;
+}
+
+const { post, eager = false, headingLevel = 3 } = Astro.props;
+---
+
+<article class="post-card" data-tags={post.tags.join('|')}>
+  <div class="post-card-media">
+    <img
+      src={post.cover}
+      srcset={`${post.cover.replace(/\.webp$/, '-640.webp')} 640w, ${post.cover} 1200w`}
+      sizes="(min-width: 1024px) 360px, (min-width: 640px) 46vw, 92vw"
+      alt={post.coverAlt}
+      width="1200"
+      height="675"
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  </div>
+  <div class="post-card-body">
+    <div class="post-meta">
+      <time datetime={post.dateISO}>{post.dateLabel}</time>
+      <span class="post-likes" aria-label={`${post.likes} likes`}>
+        <Icon name="heart" />
+        {post.likes}
+      </span>
+    </div>
+    {
+      headingLevel === 2 ? (
+        <h2 class="post-card-title">
+          <a href={`/posts/${post.slug}`}>{post.title}</a>
+        </h2>
+      ) : (
+        <h3 class="post-card-title">
+          <a href={`/posts/${post.slug}`}>{post.title}</a>
+        </h3>
+      )
+    }
+    <p class="post-card-desc">{post.description}</p>
+    <div class="post-card-author">
+      <img
+        src={siteConfig.avatarSmall}
+        alt=""
+        width="24"
+        height="24"
+        loading="lazy"
+      />
+      <span>{siteConfig.name}</span>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,57 @@
+---
+import NewsletterForm from './NewsletterForm.astro';
+import SocialLinks from './SocialLinks.astro';
+import { siteConfig } from '../lib/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container-site">
+    <div class="footer-grid">
+      <div>
+        <a href="/" class="brand-link">
+          <img
+            src={siteConfig.avatarSmall}
+            alt=""
+            class="brand-avatar"
+            width="36"
+            height="36"
+            loading="lazy"
+          />
+          <span>{siteConfig.name}</span>
+        </a>
+        <p class="mt-3 text-sm text-muted max-w-xs">{siteConfig.tagline}</p>
+      </div>
+
+      <nav aria-label="Footer">
+        <h2 class="footer-heading">Explore</h2>
+        <div class="footer-links">
+          <a href="/">Home</a>
+          <a href="/posts">Posts</a>
+          <a href="/about">About</a>
+          <a href="/certifications">Certifications</a>
+          <a href="/projects">Projects</a>
+          <a href="/career">Career</a>
+          <a href="/docs">Docs</a>
+          <a href="/tags">Tags</a>
+          <a href="/contact">Contact</a>
+          <a href="/rss.xml">RSS feed</a>
+        </div>
+      </nav>
+
+      <div>
+        <h2 class="footer-heading">Get new posts by email</h2>
+        <NewsletterForm id="footer-newsletter" compact />
+        <div class="mt-4">
+          <SocialLinks centered={false} />
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>&copy; {year} {siteConfig.name}. All rights reserved.</p>
+      <p>Built with <a href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro</a> · <a href="/privacy">Privacy</a></p>
+    </div>
+  </div>
+</footer>

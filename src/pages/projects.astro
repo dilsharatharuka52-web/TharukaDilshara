@@ -1,0 +1,172 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { getCollection, render } from 'astro:content';
+import { siteConfig, isPlaceholder, siteUrl } from '../lib/site';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const hasPlaceholderLinks = projects.some(
+  (project) =>
+    (project.data.repoUrl && isPlaceholder(project.data.repoUrl)) ||
+    (project.data.liveUrl && isPlaceholder(project.data.liveUrl)),
+);
+const base = siteUrl(Astro.site).replace(/\/+$/, '');
+
+const projectsJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Projects — ${siteConfig.name}`,
+  url: `${base}/projects`,
+  numberOfItems: projects.filter((project) => !isPlaceholder(project.data.repoUrl)).length,
+  itemListElement: projects
+    .filter((project) => !isPlaceholder(project.data.repoUrl))
+    .map((project, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      item: {
+        '@type': 'SoftwareSourceCode',
+        name: project.data.title,
+        description: project.data.description,
+        codeRepository: project.data.repoUrl,
+        ...(project.data.liveUrl && !isPlaceholder(project.data.liveUrl)
+          ? { url: project.data.liveUrl }
+          : {}),
+        programmingLanguage: project.data.tech.join(', '),
+        keywords: project.data.tech.join(', '),
+        author: { '@type': 'Person', name: siteConfig.name },
+      },
+    })),
+};
+
+const projectCards = await Promise.all(
+  projects.map(async (project) => {
+    const { Content } = await render(project);
+    return { project, Content };
+  }),
+);
+---
+
+<BaseLayout
+  title="Projects"
+  description={`DevOps, cloud, and AI infrastructure projects by ${siteConfig.name}, with architecture diagrams, technology stacks, source code links, and live demos.`}
+  canonicalPath="/projects"
+  image="/og/projects.png"
+  imageAlt="Projects and architecture — Tharuka Dilshara"
+  breadcrumbs={[{ name: 'Projects', path: '/projects' }]}
+  jsonLd={[projectsJsonLd]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Projects' }]} />
+      <h1 class="page-title">Projects</h1>
+      <p class="page-lead">
+        Selected DevOps, cloud, and AI infrastructure work with architecture notes.
+      </p>
+    </div>
+
+    {
+      hasPlaceholderLinks && (
+        <p class="notice notice-accent mb-8 flex items-start gap-3">
+          <Icon name="info" class="w-[18px] h-[18px] text-accent-text shrink-0 mt-0.5" />
+          <span>
+            <strong>Project links are placeholders:</strong> add your real repository and demo URLs
+            by editing <code>repoUrl</code> and <code>liveUrl</code> in{' '}
+            <code>src/content/projects/</code>. The diagrams are example illustrations until you
+            add your own.
+          </span>
+        </p>
+      )
+    }
+
+    {
+      projectCards.length === 0 && (
+        <div class="empty-state pb-12">
+          <p>
+            <strong>Projects are on the way.</strong>
+          </p>
+          <p>New DevOps, cloud, and AI infrastructure projects will be published here soon.</p>
+          <p class="mt-4">
+            <a
+              class="btn btn-outline btn-sm"
+              href={siteConfig.socials.find((social) => social.key === 'github')?.url ?? '#'}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Browse Tharuka Dilshara's code on GitHub (opens in a new tab)"
+            >
+              <Icon name="github" class="w-4 h-4" />
+              Browse code on GitHub
+            </a>
+          </p>
+        </div>
+      )
+    }
+
+    <div class="card-grid card-grid-2 pb-12" hidden={projectCards.length === 0}>
+      {
+        projectCards.map(({ project, Content }) => (
+          <article class="project-card">
+            <div class="project-card-media">
+              <img
+                src={project.data.diagram}
+                alt={project.data.diagramAlt}
+                width="1200"
+                height="675"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <div class="project-card-body">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2>{project.data.title}</h2>
+                {project.data.sample && <span class="chip">Sample</span>}
+              </div>
+              <p>{project.data.description}</p>
+              <ul class="tech-list" aria-label="Technologies used">
+                {project.data.tech.map((tech) => (
+                  <li>{tech}</li>
+                ))}
+              </ul>
+              <div class="article-body text-[15px]">
+                <Content />
+              </div>
+              <div class="project-links">
+                {project.data.repoUrl && !isPlaceholder(project.data.repoUrl) ? (
+                  <a
+                    href={project.data.repoUrl}
+                    class="btn btn-outline btn-sm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View on GitHub: ${project.data.title} (opens in a new tab)`}
+                  >
+                    <Icon name="github" class="w-4 h-4" />
+                    View on GitHub
+                  </a>
+                ) : (
+                  <span class="btn btn-outline btn-sm" aria-disabled="true">
+                    <Icon name="github" class="w-4 h-4" />
+                    Source code — add repoUrl
+                  </span>
+                )}
+                {project.data.liveUrl && !isPlaceholder(project.data.liveUrl) && (
+                  <a
+                    href={project.data.liveUrl}
+                    class="btn btn-primary btn-sm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Live demo: ${project.data.title} (opens in a new tab)`}
+                  >
+                    <Icon name="external-link" class="w-4 h-4" />
+                    Live demo
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

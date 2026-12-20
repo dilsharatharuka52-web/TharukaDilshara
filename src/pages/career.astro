@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { getCollection, render } from 'astro:content';
+import { siteConfig } from '../lib/site';
+
+const entries = (await getCollection('career')).sort((a, b) => b.data.order - a.data.order);
+const items = await Promise.all(
+  entries.map(async (entry) => {
+    const { Content } = await render(entry);
+    return { entry, Content };
+  }),
+);
+const hasPlaceholders = entries.some((entry) => entry.data.placeholder);
+const typeLabels: Record<string, string> = {
+  role: 'Role',
+  milestone: 'Milestone',
+  update: 'Update',
+};
+---
+
+<BaseLayout
+  title="Career"
+  description={`The career timeline of ${siteConfig.name}: roles, milestones, and updates across DevOps, cloud infrastructure, AI automation, and platform engineering.`}
+  canonicalPath="/career"
+  image="/og/career.png"
+  imageAlt="Career timeline — Tharuka Dilshara"
+  breadcrumbs={[{ name: 'Career', path: '/career' }]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Career' }]} />
+      <h1 class="page-title">Career</h1>
+      <p class="page-lead">
+        Roles, milestones, and updates along the way.
+      </p>
+    </div>
+
+    {
+      hasPlaceholders && (
+        <p class="notice notice-accent mb-8 flex items-start gap-3">
+          <Icon name="info" class="w-[18px] h-[18px] text-accent-text shrink-0 mt-0.5" />
+          <span>
+            <strong>Placeholder content:</strong> replace the files in{' '}
+            <code>src/content/career/</code> with your real roles, milestones, and updates. Add a
+            new Markdown file to add an entry; set <code>order</code> to control placement.
+          </span>
+        </p>
+      )
+    }
+
+    <ol class="timeline pb-12">
+      {
+        items.map(({ entry, Content }) => (
+          <li class="timeline-item">
+            <p class="timeline-period">{entry.data.period}</p>
+            <h2 class="timeline-title">{entry.data.title}</h2>
+            <p class="timeline-org">
+              {entry.data.org}
+              {entry.data.location ? ` · ${entry.data.location}` : ''}
+            </p>
+            <div class="timeline-badges">
+              <span class="chip">{typeLabels[entry.data.type] ?? entry.data.type}</span>
+            </div>
+            <p class="timeline-summary">{entry.data.summary}</p>
+            <div class="timeline-body article-body">
+              <Content />
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</BaseLayout>

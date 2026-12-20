@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getPublishedPosts, type PostView } from '../../lib/posts';
+import { siteConfig, tagToSlug } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const map = new Map<string, { tag: string; posts: PostView[] }>();
+
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      const slug = tagToSlug(tag);
+      const existing = map.get(slug);
+      if (existing) {
+        existing.posts.push(post);
+      } else {
+        map.set(slug, { tag, posts: [post] });
+      }
+    }
+  }
+
+  return Array.from(map.entries()).map(([slug, value]) => ({
+    params: { tag: slug },
+    props: { tag: value.tag, posts: value.posts },
+  }));
+}
+
+interface Props {
+  tag: string;
+  posts: PostView[];
+}
+
+const { tag, posts } = Astro.props;
+const count = posts.length;
+---
+
+<BaseLayout
+  title={`${tag} posts`}
+  description={`Read ${count} article${count === 1 ? '' : 's'} about ${tag} by ${siteConfig.name}: practical DevOps, cloud, and automation guides with real examples and clear explanations for engineers.`}
+  canonicalPath={`/tags/${tagToSlug(tag)}`}
+  breadcrumbs={[
+    { name: 'Tags', path: '/tags' },
+    { name: tag, path: `/tags/${tagToSlug(tag)}` },
+  ]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Tags', href: '/tags' }, { label: tag }]} />
+      <h1 class="page-title">Posts tagged “{tag}”</h1>
+      <p class="page-lead">
+        {count} article{count === 1 ? '' : 's'} on this topic. <a href="/tags">View all tags</a>.
+      </p>
+    </div>
+
+    <div class="card-grid card-grid-3 pb-10">
+      {posts.map((post, index) => <PostCard post={post} eager={index < 3} headingLevel={2} />)}
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,63 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  url: string;
+  title: string;
+}
+
+const { url, title } = Astro.props;
+const linkedin = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+const x = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`;
+---
+
+<div class="share-row">
+  <span class="label" id="share-label">Share</span>
+  <a
+    class="share-btn"
+    href={linkedin}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={`Share "${title}" on LinkedIn (opens in a new tab)`}
+  >
+    <Icon name="linkedin" />
+    LinkedIn
+  </a>
+  <a
+    class="share-btn"
+    href={x}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={`Share "${title}" on X (opens in a new tab)`}
+  >
+    <Icon name="x" />
+    X
+  </a>
+  <button type="button" class="share-btn" data-copy-link data-url={url}>
+    <Icon name="link" />
+    <span data-copy-label>Copy link</span>
+  </button>
+  <span class="share-status" role="status" aria-live="polite" data-copy-status></span>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-link]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const url = button.dataset.url ?? window.location.href;
+      const label = button.querySelector<HTMLElement>('[data-copy-label]');
+      const row = button.closest('.share-row');
+      const status = row?.querySelector<HTMLElement>('[data-copy-status]');
+      try {
+        await navigator.clipboard.writeText(url);
+        if (label) label.textContent = 'Copied!';
+        if (status) status.textContent = 'Link copied to clipboard.';
+      } catch {
+        if (status) status.textContent = 'Could not copy. Copy the address bar URL instead.';
+      }
+      window.setTimeout(() => {
+        if (label) label.textContent = 'Copy link';
+        if (status) status.textContent = '';
+      }, 2500);
+    });
+  });
+</script>

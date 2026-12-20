@@ -1,0 +1,262 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PostCard from '../../components/PostCard.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import CodeCopy from '../../components/CodeCopy.astro';
+import Comments from '../../components/Comments.astro';
+import Icon from '../../components/Icon.astro';
+import { render } from 'astro:content';
+import { getPublishedPostEntries, toPostView, type PostView, type PostEntry } from '../../lib/posts';
+import {
+  siteConfig,
+  formatDate,
+  readingTime,
+  tagToSlug,
+  absoluteUrl,
+} from '../../lib/site';
+
+export async function getStaticPaths() {
+  const entries = await getPublishedPostEntries();
+  const views = entries.map(toPostView);
+
+  return entries.map((entry, index) => {
+    const current = views[index]!;
+    const shared = entries
+      .map((other, otherIndex) => ({ entry: other, view: views[otherIndex]!, otherIndex }))
+      .filter(({ otherIndex }) => otherIndex !== index)
+      .map(({ view, otherIndex }) => ({
+        view,
+        sharedTags: view.tags.filter((tag) => current.tags.includes(tag)).length,
+        otherIndex,
+      }))
+      .filter((item) => item.sharedTags > 0)
+      .sort((a, b) => b.sharedTags - a.sharedTags || a.otherIndex - b.otherIndex)
+      .slice(0, 3)
+      .map((item) => item.view);
+
+    return {
+      params: { slug: entry.id },
+      props: {
+        post: entry,
+        related: shared,
+        prevPost: views[index + 1] ?? null,
+        nextPost: views[index - 1] ?? null,
+      },
+    };
+  });
+}
+
+interface Props {
+  post: PostEntry;
+  related: PostView[];
+  prevPost: PostView | null;
+  nextPost: PostView | null;
+}
+
+const { post, related, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+
+const slug = post.id;
+const view = toPostView(post);
+const canonical = absoluteUrl(`/posts/${slug}`, Astro.site);
+const updatedLabel = post.data.updated ? formatDate(post.data.updated) : undefined;
+const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+
+const authorJsonLd: Record<string, unknown> = {
+  '@type': 'Person',
+  name: siteConfig.name,
+  url: absoluteUrl('/', Astro.site),
+};
+
+const blogPostingJsonLd: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.date.toISOString(),
+  dateModified: (post.data.updated ?? post.data.date).toISOString(),
+  author: authorJsonLd,
+  publisher: {
+    '@type': 'Organization',
+    name: siteConfig.brand,
+    logo: {
+      '@type': 'ImageObject',
+      url: absoluteUrl(siteConfig.avatarLarge, Astro.site),
+    },
+  },
+  image: [absoluteUrl(`/og/${slug}.png`, Astro.site)],
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': canonical,
+  },
+  url: canonical,
+  keywords: post.data.tag.join(', '),
+  articleSection: post.data.tag[0],
+  inLanguage: 'en',
+  wordCount: (post.body ?? '').trim().split(/\s+/).filter(Boolean).length,
+};
+---
+
+<BaseLayout
+  title={post.data.seoTitle ?? post.data.title}
+  description={post.data.description}
+  canonicalPath={`/posts/${slug}`}
+  image={`/og/${slug}.png`}
+  imageAlt={post.data.coverAlt}
+  type="article"
+  publishedTime={post.data.date}
+  modifiedTime={post.data.updated ?? post.data.date}
+  tag={post.data.tag}
+  breadcrumbs={[
+    { name: 'Posts', path: '/posts' },
+    { name: post.data.title, path: `/posts/${slug}` },
+  ]}
+  jsonLd={[blogPostingJsonLd]}
+>
+  <div class="container-site">
+    <article>
+      <header class="page-head post-header">
+        <Breadcrumbs items={[{ label: 'Posts', href: '/posts' }, { label: post.data.title }]} />
+
+        {
+          post.data.sample && (
+            <p class="sample-banner">
+              <Icon name="info" />
+              <span>
+                <strong>Sample post.</strong> This article is placeholder content showing the
+                layout. Replace it in <code>src/content/posts/{slug}.md</code>.
+              </span>
+            </p>
+          )
+        }
+
+        <div class="post-card-tags">
+          {
+            post.data.tag.map((tag) => (
+              <a class="chip" href={`/tags/${tagToSlug(tag)}`}>
+                {tag}
+              </a>
+            ))
+          }
+        </div>
+
+        <h1 class="post-title">{post.data.title}</h1>
+        <p class="page-lead">{post.data.description}</p>
+
+        <div class="post-submeta">
+          <span>
+            <Icon name="users" />
+            {siteConfig.name}
+          </span>
+          <span>
+            <Icon name="calendar" />
+            <time datetime={view.dateISO}>{view.dateLabel}</time>
+          </span>
+          {
+            updatedLabel && post.data.updated && (
+              <span>
+                Updated <time datetime={view.updatedISO}>{updatedLabel}</time>
+              </span>
+            )
+          }
+          <span>
+            <Icon name="clock" />
+            {readingTime(post.body)} min read
+          </span>
+        </div>
+
+        <ShareButtons url={canonical} title={post.data.title} />
+      </header>
+
+      <img
+        class="post-cover"
+        src={post.data.cover}
+        srcset={`${post.data.cover.replace(/\.webp$/, '-640.webp')} 640w, ${post.data.cover} 1200w`}
+        sizes="(min-width: 1200px) 1136px, 92vw"
+        alt={post.data.coverAlt}
+        width="1200"
+        height="675"
+        loading="eager"
+        fetchpriority="high"
+      />
+
+      <div class="post-layout mt-8">
+        <div class="min-w-0">
+          <div class="article-body" data-pagefind-body>
+            <Content />
+          </div>
+
+          <div class="mt-8">
+            <ShareButtons url={canonical} title={post.data.title} />
+          </div>
+
+          {
+            (prevPost || nextPost) && (
+              <nav class="post-nav" aria-label="More posts">
+                {prevPost ? (
+                  <a class="pager-link is-prev" href={`/posts/${prevPost.slug}`} rel="prev">
+                    <span>← Previous post</span>
+                    <strong>{prevPost.title}</strong>
+                  </a>
+                ) : (
+                  <span />
+                )}
+                {nextPost ? (
+                  <a class="pager-link is-next" href={`/posts/${nextPost.slug}`} rel="next">
+                    <span>Next post →</span>
+                    <strong>{nextPost.title}</strong>
+                  </a>
+                ) : (
+                  <span />
+                )}
+              </nav>
+            )
+          }
+
+          <section class="panel panel-accent mt-10" aria-labelledby="post-newsletter-title">
+            <h2 class="section-title" id="post-newsletter-title">Enjoyed this post?</h2>
+            <p class="section-sub mb-4">
+              Get new posts on DevOps, cloud, and automation by email. No spam, unsubscribe any
+              time.
+            </p>
+            <NewsletterForm id="post-newsletter" />
+          </section>
+
+          {
+            related.length > 0 && (
+              <section class="section" aria-labelledby="related-title">
+                <h2 class="section-title mb-5" id="related-title">Related posts</h2>
+                <div class="card-grid card-grid-3">
+                  {related.map((item) => (
+                    <PostCard post={item} />
+                  ))}
+                </div>
+              </section>
+            )
+          }
+
+          <Comments />
+        </div>
+
+        {
+          toc.length > 0 && (
+            <aside class="toc" aria-labelledby="toc-title">
+              <h2 class="toc-title" id="toc-title">On this page</h2>
+              <ul class="toc-list">
+                {toc.map((heading) => (
+                  <li class={`toc-depth-${heading.depth}`}>
+                    <a href={`#${heading.slug}`}>{heading.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )
+        }
+      </div>
+    </article>
+  </div>
+
+  <CodeCopy />
+</BaseLayout>

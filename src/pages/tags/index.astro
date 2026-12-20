@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getPublishedPosts } from '../../lib/posts';
+import { siteConfig, tagToSlug } from '../../lib/site';
+
+const posts = await getPublishedPosts();
+const counts = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.tags) {
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+}
+
+const orderedTags = [
+  ...siteConfig.tagFilters.filter((tag) => counts.has(tag)),
+  ...Array.from(counts.keys())
+    .filter((tag) => !(siteConfig.tagFilters as readonly string[]).includes(tag))
+    .sort((a, b) => a.localeCompare(b)),
+];
+---
+
+<BaseLayout
+  title="Tags"
+  description={`Browse every DevOps, cloud, and automation article by topic: AI, Cloud, DevOps, Kubernetes, Terraform, CI/CD, Security, Interviews, and Career.`}
+  canonicalPath="/tags"
+  image="/og/tags.png"
+  imageAlt="Browse articles by topic — Tharuka Dilshara"
+  breadcrumbs={[{ name: 'Tags', path: '/tags' }]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Tags' }]} />
+      <h1 class="page-title">Tags</h1>
+      <p class="page-lead">Browse every article by topic.</p>
+    </div>
+
+    {orderedTags.length === 0 ? (
+      <div class="empty-state mb-12">
+        <p><strong>No tags yet.</strong></p>
+        <p>Tags will appear here as soon as the first post is published.</p>
+      </div>
+    ) : (
+      <div class="tag-cloud pb-12">
+        {orderedTags.map((tag) => (
+          <a class="chip" href={`/tags/${tagToSlug(tag)}`}>
+            {tag}
+            <span class="tag-count">{counts.get(tag)}</span>
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+</BaseLayout>

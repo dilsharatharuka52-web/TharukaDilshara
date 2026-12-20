@@ -1,0 +1,178 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import DocsSidebar from '../../components/DocsSidebar.astro';
+import CodeCopy from '../../components/CodeCopy.astro';
+import Icon from '../../components/Icon.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { getDocGroups, type DocNavItem } from '../../lib/docs';
+import { formatDate, isPlaceholder, siteUrl, siteConfig, absoluteUrl } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const { docs } = await getDocGroups();
+  const entries = await getCollection('docs');
+  return docs.map((doc, index) => ({
+    params: { slug: doc.id },
+    props: {
+      doc,
+      entry: entries.find((item) => item.id === doc.id)!,
+      prevDoc: docs[index - 1] ?? null,
+      nextDoc: docs[index + 1] ?? null,
+    },
+  }));
+}
+
+interface Props {
+  doc: DocNavItem;
+  entry: CollectionEntry<'docs'>;
+  prevDoc: DocNavItem | null;
+  nextDoc: DocNavItem | null;
+}
+
+const { doc, entry, prevDoc, nextDoc } = Astro.props;
+const { groups } = await getDocGroups();
+const { Content } = await render(entry);
+const base = siteUrl(Astro.site).replace(/\/+$/, '');
+const docUrl = `${base}/docs/${doc.id}`;
+
+const docJsonLd: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'LearningResource',
+  name: doc.title,
+  description: doc.description,
+  url: docUrl,
+  inLanguage: 'en',
+  learningResourceType: doc.pdf ? 'Roadmap' : 'Article',
+  ...(doc.updated ? { dateModified: doc.updated.toISOString() } : {}),
+  author: { '@type': 'Person', name: siteConfig.name, url: `${base}/` },
+  publisher: { '@type': 'Person', name: siteConfig.name, url: `${base}/` },
+  isPartOf: { '@type': 'WebSite', name: siteConfig.brand, url: `${base}/` },
+  ...(doc.pdf && !isPlaceholder(doc.pdf)
+    ? {
+        encoding: {
+          '@type': 'MediaObject',
+          contentUrl: absoluteUrl(doc.pdf, Astro.site),
+          encodingFormat: 'application/pdf',
+          ...(doc.pdfPages ? { numberOfPages: doc.pdfPages } : {}),
+        },
+      }
+    : {}),
+};
+---
+
+<BaseLayout
+  title={doc.title}
+  description={doc.description}
+  canonicalPath={`/docs/${doc.id}`}
+  image={`/og/${doc.id}.png`}
+  imageAlt={`${doc.title} — ${siteConfig.name}`}
+  breadcrumbs={[
+    { name: 'Docs', path: '/docs' },
+    { name: doc.title, path: `/docs/${doc.id}` },
+  ]}
+  jsonLd={[docJsonLd]}
+>
+  <div class="container-site">
+    <div class="page-head">
+      <Breadcrumbs items={[{ label: 'Docs', href: '/docs' }, { label: doc.title }]} />
+    </div>
+
+    <div class="docs-layout pb-12">
+      <DocsSidebar groups={groups} currentId={doc.id} />
+
+      <div class="docs-content">
+        <header class="flex flex-col gap-3 mb-6">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="chip">{doc.category}</span>
+            {doc.pdf && <span class="chip">PDF · {doc.pdfPages ? `${doc.pdfPages} pages` : 'download'}</span>}
+            {doc.sample && <span class="chip">Sample note</span>}
+          </div>
+          <h1 class="page-title">{doc.title}</h1>
+          <p class="page-lead">{doc.description}</p>
+          {
+            doc.updated && (
+              <p class="text-sm text-muted">
+                Last updated <time datetime={doc.updated.toISOString().slice(0, 10)}>{formatDate(doc.updated)}</time>
+              </p>
+            )
+          }
+        </header>
+
+        {
+          doc.sample && (
+            <p class="sample-banner mb-6">
+              <Icon name="info" />
+              <span>
+                <strong>Sample note.</strong> Placeholder documentation showing the layout. Edit{' '}
+                <code>src/content/docs/{doc.id}.md</code> to make it yours.
+              </span>
+            </p>
+          )
+        }
+
+        {
+          doc.pdf && !isPlaceholder(doc.pdf) && (
+            <section class="pdf-block" aria-labelledby="pdf-title">
+              <div class="pdf-block-head">
+                <h2 class="text-lg" id="pdf-title">
+                  Read the PDF{doc.pdfPages ? ` (${doc.pdfPages} pages)` : ''}
+                </h2>
+                <a
+                  class="btn btn-primary btn-sm"
+                  href={doc.pdf}
+                  download
+                  aria-label={`Download PDF: ${doc.title}`}
+                >
+                  <Icon name="download" class="w-4 h-4" />
+                  Download PDF
+                </a>
+              </div>
+              <iframe
+                class="pdf-embed"
+                src={`${doc.pdf}#view=FitH`}
+                title={`${doc.title} PDF`}
+                loading="lazy"
+              ></iframe>
+              <p class="text-sm text-muted">
+                Can’t see the viewer?{' '}
+                <a href={doc.pdf} target="_blank" rel="noopener noreferrer">
+                  Open the PDF in a new tab
+                </a>
+                .
+              </p>
+            </section>
+          )
+        }
+
+        <div class="article-body">
+          <Content />
+        </div>
+
+        {
+          (prevDoc || nextDoc) && (
+            <nav class="docs-pager" aria-label="Documentation pages">
+              {prevDoc ? (
+                <a class="pager-link" href={`/docs/${prevDoc.id}`} rel="prev">
+                  <span>← Previous</span>
+                  <strong>{prevDoc.title}</strong>
+                </a>
+              ) : (
+                <span />
+              )}
+              {nextDoc ? (
+                <a class="pager-link is-next" href={`/docs/${nextDoc.id}`} rel="next">
+                  <span>Next →</span>
+                  <strong>{nextDoc.title}</strong>
+                </a>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )
+        }
+      </div>
+    </div>
+  </div>
+
+  <CodeCopy />
+</BaseLayout>

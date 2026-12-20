@@ -1,0 +1,41 @@
+---
+---
+
+<script>
+  const copyIcon =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
+
+  document.querySelectorAll<HTMLElement>('.article-body pre').forEach((pre) => {
+    if (pre.parentElement?.classList.contains('code-wrap')) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-wrap';
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy-btn';
+    button.setAttribute('aria-label', 'Copy code to clipboard');
+    button.innerHTML = `${copyIcon}<span>Copy</span>`;
+
+    const label = button.querySelector('span');
+
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(code);
+        if (label) label.textContent = 'Copied!';
+        button.setAttribute('aria-label', 'Code copied to clipboard');
+      } catch {
+        if (label) label.textContent = 'Press Ctrl+C';
+      }
+      window.setTimeout(() => {
+        if (label) label.textContent = 'Copy';
+        button.setAttribute('aria-label', 'Copy code to clipboard');
+      }, 2200);
+    });
+
+    wrapper.appendChild(button);
+  });
+</script>

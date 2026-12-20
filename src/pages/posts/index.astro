@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostsIndex from '../../components/PostsIndex.astro';
+import { siteConfig, siteUrl } from '../../lib/site';
+const base = siteUrl(Astro.site).replace(/\/+$/, '');
+const blogJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: `${siteConfig.brand} — Posts`,
+  url: `${base}/posts`,
+  description: `Practical DevOps, cloud, and AI automation guides by ${siteConfig.name}.`,
+  inLanguage: 'en',
+  author: { '@type': 'Person', name: siteConfig.name, url: `${base}/` },
+};
+---
+
+<BaseLayout
+  title="Posts"
+  description={`Practical DevOps, cloud, and AI automation guides by ${siteConfig.name}. In-depth tutorials on Kubernetes, Terraform, CI/CD, and AI infrastructure for engineers.`}
+  canonicalPath="/posts"
+  image="/og/posts.png"
+  imageAlt="Posts and guides — Tharuka Dilshara"
+  breadcrumbs={[{ name: 'Posts', path: '/posts' }]}
+  jsonLd={[blogJsonLd]}
+>
+  <PostsIndex page={1} />
+</BaseLayout>

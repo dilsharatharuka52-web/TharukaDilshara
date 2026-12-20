@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HomeSections from '../components/HomeSections.astro';
+import { getCollection } from 'astro:content';
+import { siteConfig } from '../lib/site';
+import { buildPersonJsonLd, buildWebsiteJsonLd } from '../lib/structured-data';
+
+const certs = await getCollection('certs');
+const personJsonLd = buildPersonJsonLd(Astro.site, certs);
+const websiteJsonLd = buildWebsiteJsonLd(Astro.site);
+---
+
+<BaseLayout
+  description={`Practical DevOps, cloud, and AI automation guides by ${siteConfig.name}, founder of Zoy. Kubernetes, Terraform, CI/CD, and AI infrastructure, simply explained.`}
+  jsonLd={[personJsonLd, websiteJsonLd]}
+>
+  <HomeSections initialPage={1} />
+</BaseLayout>

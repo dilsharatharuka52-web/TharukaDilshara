@@ -1,0 +1,36 @@
+---
+import type { DocGroup } from '../lib/docs';
+
+interface Props {
+  groups: DocGroup[];
+  currentId?: string;
+}
+
+const { groups, currentId } = Astro.props;
+---
+
+<aside class="docs-sidebar" aria-label="Documentation navigation">
+  <p class="docs-sidebar-title">Documentation</p>
+  {
+    groups.map((group) => (
+      <div class="docs-group">
+        <p class="docs-group-title">{group.category}</p>
+        <ul class="docs-nav">
+          {group.items.map((doc) => (
+            <li>
+              <a
+                href={`/docs/${doc.id}`}
+                aria-current={doc.id === currentId ? 'page' : undefined}
+              >
+                {doc.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+  <div class="pt-2 border-t border-border">
+    <a class="text-sm text-muted hover:text-accent-text" href="/docs">All notes</a>
+  </div>
+</aside>

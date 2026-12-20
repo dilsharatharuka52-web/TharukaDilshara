@@ -1,0 +1,67 @@
+---
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  /** Base path without "/page/N", e.g. "" for home or "/posts". */
+  basePath?: string;
+  label?: string;
+}
+
+const { currentPage, totalPages, basePath = '', label = 'Pagination' } = Astro.props;
+
+function pageHref(page: number): string {
+  if (page <= 1) return basePath || '/';
+  return `${basePath}/page/${page}`;
+}
+
+const pages: (number | 'ellipsis')[] = [];
+if (totalPages <= 7) {
+  for (let i = 1; i <= totalPages; i += 1) pages.push(i);
+} else {
+  pages.push(1);
+  if (currentPage > 3) pages.push('ellipsis');
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  for (let i = start; i <= end; i += 1) pages.push(i);
+  if (currentPage < totalPages - 2) pages.push('ellipsis');
+  pages.push(totalPages);
+}
+---
+
+{
+  totalPages > 1 && (
+    <nav class="pagination" aria-label={label} data-pagination data-current={currentPage} data-total={totalPages}>
+      {currentPage > 1 ? (
+        <a class="page-link" href={pageHref(1)} data-page="1" rel="first">First</a>
+      ) : (
+        <span class="page-link" aria-disabled="true">First</span>
+      )}
+      {currentPage > 1 ? (
+        <a class="page-link" href={pageHref(currentPage - 1)} data-page={String(currentPage - 1)} rel="prev">Back</a>
+      ) : (
+        <span class="page-link" aria-disabled="true">Back</span>
+      )}
+
+      {pages.map((page) =>
+        page === 'ellipsis' ? (
+          <span class="page-ellipsis" aria-hidden="true">…</span>
+        ) : page === currentPage ? (
+          <span class="page-link" aria-current="page">{page}</span>
+        ) : (
+          <a class="page-link" href={pageHref(page)} data-page={String(page)}>{page}</a>
+        ),
+      )}
+
+      {currentPage < totalPages ? (
+        <a class="page-link" href={pageHref(currentPage + 1)} data-page={String(currentPage + 1)} rel="next">Next</a>
+      ) : (
+        <span class="page-link" aria-disabled="true">Next</span>
+      )}
+      {currentPage < totalPages ? (
+        <a class="page-link" href={pageHref(totalPages)} data-page={String(totalPages)} rel="last">Last</a>
+      ) : (
+        <span class="page-link" aria-disabled="true">Last</span>
+      )}
+    </nav>
+  )
+}
